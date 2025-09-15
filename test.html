@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AdminHub</title>
+
+    <link rel="stylesheet" href="styles.css">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href='https://unpkg.com/boxicons@2.0.9/css/boxicons.min.css' rel='stylesheet'>
+    <link href='https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css' rel='stylesheet'>
+    <link href='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/main.min.css' rel='stylesheet' />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/frappe-gantt@0.5.0/dist/frappe-gantt.min.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/main.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/frappe-gantt@0.5.0/dist/frappe-gantt.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</head>
+
+<body>
+    <!-- Barre supérieure personnalisée -->
+    <div class="topbar">
+        <span class="logo"><i class="bx bxs-smile"></i> <b>Admin Yaye</b></span>
+        <div class="topbar-actions">
+            <select id="language" onchange="changeLanguage()">
+                <option value="fr">Français</option>
+                <option value="en">English</option>
+            </select>
+            <label class="switch">
+                <input type="checkbox" id="theme-toggle" onchange="toggleTheme()">
+                <span class="slider"></span>
+            </label>
+        </div>
+    </div>
+
+
+    <!-- Sidebar -->
+    <nav class="bg-dark text-white p-3 sidebar-fixed">
+        <h3>Tableau de Bord</h3>
+
+        <ul class="nav flex-column">
+            <li class="nav-item">
+                <a href="#" class="nav-link text-white " onclick="showHomePage()">
+                    <i class='bx bxs-dashboard'></i>Dashboard
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#" class="nav-link text-white" onclick="showCreateForm()">
+                    <i class="bx bxs-folder-plus"></i> Créer un Dossier
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#" class="nav-link text-white" onclick="fetchDossiers()">
+                    <i class="bx bxs-folder-open"></i> Voir les Dossiers
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#" class="nav-link text-white" onclick="showStats()">
+                    <i class="bx bxs-bar-chart-square"></i> Statistiques / Gantt
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a href="#" class="nav-link text-white" onclick="showEquipeForm()">
+                    <i class="bx bxs-group"></i> Équipes
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a href="#" class="nav-link text-white" onclick="showSettings()">
+                    <i class="bx bxs-cog"></i> Paramètres
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a href="index.html" class="nav-link text-white">
+                    <i class='bx bxs-log-out-circle'></i>Déconnexion
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <!-- Contenu principal -->
+    <div class=" p-3" id="main-content">
+        <h2>Tableau de bord</h2>
+
+        <!-- Dashboard HTML -->
+        <div id="homes" class="d-none">
+            <h3>Statistiques des Dossiers</h3>
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="stats-card blue"><i class='fas fa-folder-open stats-icon'></i>
+                        <p>Total: <span id="totalDossiers">0</span></p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card yellow"><i class='fas fa-check-circle stats-icon'></i>
+                        <p>Clôturés: <span id="clotures">0</span></p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card orange"><i class='fas fa-spinner stats-icon'></i>
+                        <p>En cours: <span id="enCours">0</span></p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card black"><i class='fas fa-search stats-icon'></i>
+                        <p>En étude: <span id="enEtude">0</span></p>
+                    </div>
+                </div>
+            </div>
+            <div style="display:flex; gap:14px; align-items:center; margin:18px 0;">
+                <button onclick="downloadPDF()" class="btn btn-primary">
+                    <i class='fas fa-file-pdf'></i> Télécharger en PDF
+                </button>
+                <button class="btn btn-success" onclick="exportDossiersExcel()">
+                    <i class="fas fa-file-excel"></i> Exporter
+                </button>
+                <label class="btn btn-secondary" style="margin-bottom:0; cursor:pointer;">
+                    <i class="fas fa-file-import"></i> Importer
+                    <input type="file" id="importExcelInput" accept=".xlsx,.xls" style="display:none;"
+                        onchange="importDossiersExcel(event)">
+                </label>
+            </div>
+            <h3>Dossiers Récents</h3>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Titre</th>
+                        <th>Date Limite</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody id="dossiersTable"></tbody>
+            </table>
+        </div>
+        <!-- Page de statistique -->
+        <div id="home" class="d-none p-4">
+            <div class="row g-4 align-items-start">
+                <div class="col-md-6">
+                    <h3 class="text-center">Statistiques des Dossiers</h3>
+                    <canvas id="statsChart"></canvas>
+                    <div id="gantt-legend" style="display:flex; gap:18px; margin-top:10px;">
+                        <div style="display:flex; align-items:center;"><span
+                                style="display:inline-block;width:18px;height:18px;background:#ff9800;border-radius:4px;margin-right:6px;"></span>En
+                            cours</div>
+                        <div style="display:flex; align-items:center;"><span
+                                style="display:inline-block;width:18px;height:18px;background:#4caf50;border-radius:4px;margin-right:6px;"></span>Clôturé
+                        </div>
+                        <div style="display:flex; align-items:center;"><span
+                                style="display:inline-block;width:18px;height:18px;background:#2196f3;border-radius:4px;margin-right:6px;"></span>En
+                            étude</div>
+                    </div>
+
+                </div>
+                <div class="col-md-6">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <h3 class="text-center" style="flex:1;">Vue Gantt des Dossiers</h3>
+                        <select id="filterGanttStatut" onchange="showStats()"
+                            style="margin-left:20px; border-radius:8px; padding:4px 10px;">
+                            <option value="">Tous les statuts</option>
+                            <option value="En cours">En cours</option>
+                            <option value="Clôturé">Clôturé</option>
+                            <option value="En étude">En étude</option>
+                        </select>
+                    </div>
+                    <div id="gantt" style="width:100%; min-width:400px; min-height:350px; margin-bottom:20px;"></div>
+                </div>
+                <!-- Place ici les boutons -->
+                <div class="btn-group-custom" style="margin-top:18px;">
+                    <button type="button" class="btn btn-success" onclick="exportChartAsPNG()">
+                        <i class="fas fa-download"></i> PNG
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="exportDossiersExcel()">
+                        <i class="fas fa-file-excel"></i> Excel
+                    </button>
+                    <label class="btn btn-secondary" style="margin-bottom:0; cursor:pointer;">
+                        <i class="fas fa-file-import"></i> Import
+                        <input type="file" id="importExcelInput" accept=".xlsx,.xls" style="display:none;"
+                            onchange="importDossiersExcel(event)">
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Liste des dossiers -->
+        <div id="dossiers-list" class="d-none">
+            <h3>Liste des Dossiers</h3>
+
+            <div style="display:flex; gap:18px; align-items:center; margin-bottom:10px;">
+                <select id="statutFilter" class="form-control" style="max-width:200px;" onchange="filterDossiers()">
+                    <option value="">Tous les statuts</option>
+                    <option value="En cours">En cours</option>
+                    <option value="Clôturé">Clôturé</option>
+                    <option value="En étude">En étude</option>
+                </select>
+                <!-- La barre de recherche moderne -->
+                <div class="search-bar mb-3" style="flex:1; min-width:200px;">
+                    <input type="text" id="search" placeholder="Rechercher..." onkeyup="filterDossiers()">
+                    <button type="button"><i class="bx bx-search"></i></button>
+                </div>
+                <!-- Boutons Import/Export Excel -->
+                <button class="btn btn-success" style="min-width:110px;" onclick="exportDossiersExcel()">
+                    <i class="fas fa-file-excel"></i> Exporter
+                </button>
+                <label class="btn btn-secondary" style="margin-bottom:0; min-width:110px; cursor:pointer;">
+                    <i class="fas fa-file-import"></i> Importer
+                    <input type="file" id="importExcelInput" accept=".xlsx,.xls" style="display:none;"
+                        onchange="importDossiersExcel(event)">
+                </label>
+            </div>
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Titre</th>
+                        <th>Description</th>
+                        <th>Date Limite</th>
+                        <th>Statut</th>
+                        <th>Progression (%)</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="dossiers"></tbody>
+            </table>
+        </div>
+
+        <!-- Formulaire de création de dossier amélioré -->
+        <div id="dossierForm" class="d-none">
+            <h3>Créer un nouveau dossier</h3>
+            <form id="formCreateDossier">
+                <div class="mb-3">
+                    <label for="titre" class="form-label">Titre</label>
+                    <input type="text" class="form-control" id="titre" required>
+                </div>
+                <div class="mb-3">
+                    <label for="description" class="form-label">Description</label>
+                    <textarea class="form-control" id="description" required></textarea>
+                </div>
+                <div class="mb-3">
+                    <label for="dateDebut" class="form-label">Date de début</label>
+                    <input type="date" class="form-control" id="dateDebut" required>
+                </div>
+                <div class="mb-3">
+                    <label for="dateLimite" class="form-label">Date Limite</label>
+                    <input type="date" class="form-control" id="dateLimite" required>
+                </div>
+                <div class="mb-3">
+                    <label for="progress" class="form-label">Progression (%)</label>
+                    <input type="number" class="form-control" id="progress" min="0" max="100" value="0" required>
+                </div>
+                <!-- Optionnel : Statut -->
+                <!--
+                    <div class="mb-3">
+                        <label for="statut" class="form-label">Statut</label>
+                        <select class="form-control" id="statut">
+                            <option value="En cours">En cours</option>
+                            <option value="Clôturé">Clôturé</option>
+                            <option value="En étude">En étude</option>
+                        </select>
+                    </div>
+                    -->
+                <button type="submit" class="btn btn-primary">Créer le dossier</button>
+            </form>
+        </div>
+
+        <div class="row g-4 mt-neg2">
+            <div class="col-md-6" id="equipeFormContainer">
+                <!-- Formulaire de création d'une équipe -->
+                <div id="equipeForm">
+                    <h3>Constitué une Équipe</h3>
+                    <form id="formCreateEquipe">
+                        <div class="mb-3">
+                            <label for="nomEquipe" class="form-label">Nom de l'équipe</label>
+                            <input type="text" class="form-control" id="nomEquipe" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Sélectionner 3 Membres :</label>
+                            <div id="membresList"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="dossier" class="form-label">Assigner un Dossier</label>
+                            <select class="form-control" id="dossier"></select>
+                        </div>
+                        <div class="equipe-btn-row">
+                            <button type="submit" class="btn-action">
+                                <i class="fas fa-users"></i> Créer l'équipe
+                            </button>
+                            <button type="button" id="btnShowTechForm" class="btn-action btn-add-tech">
+                                <i class="fas fa-user-plus"></i> Ajouter un technicien
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Modale d'ajout de technicien -->
+                <div id="techModal" class="custom-modal-overlay">
+                    <div class="custom-modal">
+                        <button class="custom-modal-close" id="closeTechModal">&times;</button>
+                        <div class="custom-modal-content">
+                            <h2>Ajouter un technicien</h2>
+                            <form id="techForm">
+                                <label for="techName">Nom du technicien</label>
+                                <input type="text" id="techName" required>
+
+                                <label for="techEmail">Email</label>
+                                <input type="email" id="techEmail" required>
+
+                                <button type="submit" class="btn-modal-submit">Enregistrer</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6" id="equipesListContainer">
+                <!-- Liste des équipes existantes -->
+                <div id="equipes-list">
+                    <h3>Équipes Crée</h3>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Nom de l'équipe</th>
+                                <th>Membres</th>
+                                <th>Dossier</th>
+                            </tr>
+                        </thead>
+                        <tbody id="equipesTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <!-- Bouton pour afficher le formulaire -->
+
+        <div id="settings" class="d-none">
+            <div class="settings-card">
+                <h2>Paramètres</h2>
+                <div class="settings-section">
+                    <h4>Aide et Support</h4>
+                    <button class="settings-btn" onclick="showHelp()">Accéder à l'Aide et Support</button>
+                </div>
+                <div class="settings-section">
+                    <h4>Changer le mot de passe</h4>
+                    <button class="settings-btn" onclick="showChangePassword()">Modifier le mot de passe</button>
+                </div>
+                <div class="settings-section">
+                    <h4>Informations personnelles</h4>
+                    <button class="settings-btn" onclick="showUpdateInfo()">Mettre à jour mes informations</button>
+                </div>
+                <div class="settings-section">
+                    <h4>Suppression du compte</h4>
+                    <button class="settings-btn" onclick="showDeleteAccount()">Supprimer mon compte</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="errorModal" tabindex="-1" aria-labelledby="modalTitle" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle"></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="modalBody"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale personnalisée -->
+    <div id="customModal"
+        style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.4); z-index:9999; justify-content:center; align-items:center;">
+        <div
+            style="background:white; padding:20px 25px; border-radius:10px; width:90%; max-width:400px; box-shadow:0 4px 20px rgba(0,0,0,0.3); position:relative;">
+            <h4 id="modalTitle" style="margin-top:0;">Titre</h4>
+            <p id="modalMessage">Message</p>
+            <button onclick="closeModal()"
+                style="background:#198754; color:white; border:none; padding:8px 16px; border-radius:6px; cursor:pointer;">Fermer</button>
+            <span onclick="closeModal()"
+                style="position:absolute; top:10px; right:15px; font-weight:bold; cursor:pointer; font-size:20px;">&times;</span>
+        </div>
+    </div>
+    <!-- MODALE DE CONFIRMATION -->
+    <div id="confirmModal"
+        style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.5); justify-content:center; align-items:center; z-index:10000;">
+        <div
+            style="background:white; padding:20px; border-radius:10px; max-width:400px; width:90%; box-shadow:0 4px 15px rgba(0,0,0,0.2); position:relative;">
+            <h4 id="confirmTitle">Confirmation</h4>
+            <p id="confirmMessage">Êtes-vous sûr ?</p>
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:15px;">
+                <button id="confirmCancelBtn"
+                    style="padding:8px 14px; border:none; background:#ccc; border-radius:6px;">Annuler</button>
+                <button id="confirmOkBtn"
+                    style="padding:8px 14px; border:none; background:#dc3545; color:white; border-radius:6px;">Supprimer</button>
+            </div>
+            <span onclick="closeConfirm()"
+                style="position:absolute; top:10px; right:15px; cursor:pointer; font-size:18px;">&times;</span>
+        </div>
+    </div>
+    <!-- Conteneur des notifications -->
+    <div id="notification-container" style="position:fixed; bottom:20px; right:20px; z-index:9999;"></div>
+    <!-- Loader global -->
+    <div id="global-loader" style="display:none;">
+        <div class="loader-spinner"></div>
+    </div>
+    <!-- Modale détail dossier -->
+    <div class="modal fade" id="dossierDetailModal" tabindex="-1" aria-labelledby="dossierDetailTitle"
+        aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="dossierDetailTitle">Détail du dossier</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body" id="dossierDetailBody">
+                    <!-- Les infos du dossier seront injectées ici -->
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Modale Détail Dossier Récent -->
+    <div id="recentDossierModal"
+        style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.4); z-index:9999; justify-content:center; align-items:center;">
+        <div
+            style="background:white; padding:20px 25px; border-radius:12px; width:90%; max-width:400px; box-shadow:0 4px 20px rgba(0,0,0,0.3); position:relative;">
+            <h4 style="margin-top:0; background:#a259ff; color:white; padding:12px 18px; border-radius:10px 10px 0 0;">
+                Détail du dossier récent
+                <span onclick="closeRecentDossierModal()"
+                    style="float:right; cursor:pointer; font-size:22px;">&times;</span>
+            </h4>
+            <div id="recentDossierBody" style="padding:18px 0 0 0;"></div>
+        </div>
+    </div>
+    <script src="main.js"></script>
+</body>
+
+</html>
